@@ -12,7 +12,7 @@
 import type { DragEvent } from "react";
 import { uniqueFolderName } from "./folder-names";
 import { React, api } from "./rt";
-import type { FolderNode, LibrarySourceEntry, UiTokens } from "./safelight";
+import type { FolderNode, LibrarySourceEntry, UITokens } from "./safelight";
 
 // Drag payload MIME types. Photos carry a JSON id array; a folder carries its
 // relative path. Custom types so folder rows only accept our own drags.
@@ -41,19 +41,19 @@ export const CLASS = {
 /** The look core gave this panel with Tailwind utilities, as plain CSS (the
  *  app's Tailwind build never scans an extension). `:where()` drops the rules
  *  to zero specificity, so any stylesheet that restyles buttons or inputs wins
- *  over them as it wins over core's layered utilities. The last rule repeats
- *  core's Accessibility ▸ Larger text rule for 11 px text. */
-export function foldersCss(t: UiTokens): string {
+ *  over them as it wins over core's layered utilities. Text takes core's small
+ *  type size, which grows under Accessibility ▸ Larger text. */
+export function foldersCss(t: UITokens): string {
   const c = CLASS;
   return `
 :where(.${c.panel}) { display: flex; flex-direction: column; gap: 0.25rem; padding: 0.5rem; }
-:where(.${c.empty}) { padding: 0.25rem 0.5rem; font-size: 11px; color: ${t.textMuted}; }
-:where(.${c.row}) { display: flex; cursor: pointer; align-items: center; gap: 0.25rem; border-radius: 0.25rem; padding-block: 0.25rem; padding-right: 0.25rem; font-size: 11px; }
+:where(.${c.empty}) { padding: 0.25rem 0.5rem; font-size: ${t.textSm}; color: ${t.textMuted}; }
+:where(.${c.row}) { display: flex; cursor: pointer; align-items: center; gap: 0.25rem; border-radius: 0.25rem; padding-block: 0.25rem; padding-right: 0.25rem; font-size: ${t.textSm}; }
 :where(.${c.rowDragOver}) { background-color: color-mix(in oklab, ${t.accent} 20%, transparent); box-shadow: 0 0 0 1px ${t.accent}; }
 :where(.${c.rowActive}) { background-color: ${t.surface3}; color: ${t.textPrimary}; }
 :where(.${c.rowIdle}) { color: ${t.textSecondary}; }
 @media (hover: hover) { :where(.${c.rowIdle}:hover) { background-color: ${t.surface2}; color: ${t.textPrimary}; } }
-:where(.${c.toggle}) { flex-shrink: 0; }
+:where(.${c.toggle}) { width: 0.75rem; padding-inline: 0; flex-shrink: 0; }
 :where(.${c.spacer}) { width: 0.75rem; flex-shrink: 0; }
 :where(.${c.name}) { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 :where(.${c.nameInput}) { min-width: 0; flex: 1; }
@@ -61,7 +61,6 @@ export function foldersCss(t: UiTokens): string {
 :where(.${c.action}) { display: none; }
 @media (hover: hover) { :where(.${c.row}:hover .${c.action}) { display: inline-flex; } :where(.${c.actionDanger}:hover) { color: ${t.labelRed}; } }
 :where(.${c.count}) { margin-left: 0.125rem; color: ${t.textMuted}; }
-html.sl-larger-text .${c.empty}, html.sl-larger-text .${c.row} { font-size: 13px !important; line-height: 1.45 !important; }
 `;
 }
 
@@ -94,7 +93,6 @@ export function FoldersPanel() {
   // relPath of the folder being renamed inline (null = none).
   const [editing, setEditing] = React.useState<string | null>(null);
 
-  // Create a uniquely-named subfolder, then drop straight into rename mode.
   const onNewFolder = async (node: FolderNode) => {
     const name = uniqueFolderName(node.children.map((c) => c.name));
     const created = await api.project.createFolder(node.path, name);
@@ -120,10 +118,7 @@ export function FoldersPanel() {
           ))}
         </>
       ) : (
-        <p className={CLASS.empty}>
-          Open a folder to start — its images are decoded and cached in a
-          .safelight working directory inside it.
-        </p>
+        <p className={CLASS.empty}>No folder open</p>
       )}
       {sources
         .filter((source) => !source.open)
@@ -141,7 +136,13 @@ export function FoldersPanel() {
             <span className={CLASS.name}>{source.name}</span>
           </div>
         ))}
-      <Button full size="sm" onClick={() => void openProjectPicker()} disabled={opening}>
+      <Button
+        full
+        size="sm"
+        title="Open a folder to work in. Its images are decoded and cached in a .safelight working directory inside it."
+        onClick={() => void openProjectPicker()}
+        disabled={opening}
+      >
         {opening ? "Opening…" : "Open Folder…"}
       </Button>
     </div>
@@ -180,29 +181,11 @@ function FolderRow({
   expanded?: boolean;
   onToggle?: () => void;
 }) {
-  const { Button, TextInput } = api.ui;
+  const { Button } = api.ui;
   const isActive = ctx.activeFolder === node.path;
   const isRoot = node.path === "";
   const isEditing = ctx.editing === node.path;
   const [dragOver, setDragOver] = React.useState(false);
-  const cancelRef = React.useRef(false);
-
-  const [draft, setDraft] = React.useState(node.name);
-
-  React.useEffect(() => {
-    if (isEditing) setDraft(node.name);
-  }, [isEditing, node.name]);
-
-  // Single commit path: Enter/Escape just blur the input, and onBlur decides
-  // whether to apply (avoids renaming twice off the now-stale path).
-  const commitRename = (value: string) => {
-    ctx.setEditing(null);
-    if (cancelRef.current) {
-      cancelRef.current = false;
-      return;
-    }
-    void api.project.renameFolder(node.path, value);
-  };
 
   const handleDelete = async () => {
     const ok = await api.ui.confirmDialog({
@@ -268,23 +251,7 @@ function FolderRow({
       )}
 
       {isEditing ? (
-        <TextInput
-          value={draft}
-          onChange={setDraft}
-          autoFocus
-          onFocus={(e) => e.currentTarget.select()}
-          aria-label="Folder name"
-          onClick={(e) => e.stopPropagation()}
-          onKeyDown={(e) => {
-            if (e.key === "Enter") e.currentTarget.blur();
-            else if (e.key === "Escape") {
-              cancelRef.current = true;
-              e.currentTarget.blur();
-            }
-          }}
-          onBlur={(e) => commitRename(e.currentTarget.value)}
-          className={CLASS.nameInput}
-        />
+        <RenameField node={node} onDone={() => ctx.setEditing(null)} />
       ) : (
         <span className={CLASS.name}>{label ?? node.name}</span>
       )}
@@ -335,7 +302,7 @@ function FolderRow({
                 }}
                 className={`${CLASS.action} ${CLASS.actionDanger}`}
               >
-                {"🗑"}
+                {"\u{1F5D1}︎"}
               </Button>
             </>
           )}
@@ -343,5 +310,42 @@ function FolderRow({
         </div>
       )}
     </div>
+  );
+}
+
+// Mounted afresh for every rename, so the draft starts as the current name
+// before the field focuses and selects it; a value change after the select
+// would drop the selection and append to the old name.
+function RenameField({ node, onDone }: { node: FolderNode; onDone: () => void }) {
+  const { TextInput } = api.ui;
+  const [draft, setDraft] = React.useState(node.name);
+  const cancelRef = React.useRef(false);
+
+  // Single commit path: Enter/Escape just blur the input, and onBlur decides
+  // whether to apply (avoids renaming twice off the now-stale path).
+  const commit = (value: string) => {
+    onDone();
+    if (cancelRef.current) return;
+    void api.project.renameFolder(node.path, value);
+  };
+
+  return (
+    <TextInput
+      value={draft}
+      onChange={setDraft}
+      autoFocus
+      onFocus={(e) => e.currentTarget.select()}
+      aria-label="Folder name"
+      onClick={(e) => e.stopPropagation()}
+      onKeyDown={(e) => {
+        if (e.key === "Enter") e.currentTarget.blur();
+        else if (e.key === "Escape") {
+          cancelRef.current = true;
+          e.currentTarget.blur();
+        }
+      }}
+      onBlur={(e) => commit(e.currentTarget.value)}
+      className={CLASS.nameInput}
+    />
   );
 }

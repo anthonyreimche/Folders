@@ -3,8 +3,11 @@
 The Library **Folders** panel: the open project's folder tree.
 
 - **Select:** click a folder to show its photos in the grid; click the
-  project's name at the top to show the whole project. Folders with
-  subfolders fold away behind the arrow beside them.
+  project's name at the top to show the photos in the project folder itself.
+  To see the whole project, choose All Photos in the Library Filters panel, or
+  turn on Preferences ▸ Library ▸ Show photos in subfolders so a folder also
+  shows everything under it. Folders with subfolders fold away behind the
+  arrow beside them.
 - **Open Folder:** the button under the tree opens another project folder.
 - **New subfolder (+), Rename (✎) and Delete (🗑):** these show when the
   pointer is over a row. A new subfolder starts as "Untitled Folder", ready to
@@ -37,8 +40,8 @@ npm run check    # all three, in that order
 ```
 
 Safelight hands the extension its own React through `api.react`, so the
-bundle never includes React. `src/safelight.d.ts` mirrors the part of the
-app's extension API the extension uses.
+bundle never includes React. `src/safelight.d.ts` is a copy of the app's
+extension API types (`extension-types/safelight.d.ts` in the Safelight repo).
 
 ## Licence
 

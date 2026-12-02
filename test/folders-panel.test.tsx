@@ -53,10 +53,11 @@ function transfer(data: Record<string, string> = {}) {
 }
 
 describe("FoldersPanel with no project open", () => {
-  it("explains how to start and offers Open Folder", () => {
+  it("shows a short status and offers Open Folder, explained in its tooltip", () => {
     const rig = mount({ tree: null });
-    expect(screen.getByText(/Open a folder to start/).className).toBe(CLASS.empty);
+    expect(screen.getByText("No folder open").className).toBe(CLASS.empty);
     const open = screen.getByRole("button", { name: "Open Folder…" });
+    expect(open.title).toMatch(/cached in a \.safelight working directory/);
     fireEvent.click(open);
     expect(rig.pickerOpens).toBe(1);
   });
@@ -67,7 +68,7 @@ describe("FoldersPanel with no project open", () => {
     expect(button.disabled).toBe(true);
     act(() => rig.project.setState({ opening: false, tree: TREE }));
     expect(screen.getByRole<HTMLButtonElement>("button", { name: "Open Folder…" }).disabled).toBe(false);
-    expect(screen.queryByText(/Open a folder to start/)).toBeNull();
+    expect(screen.queryByText("No folder open")).toBeNull();
   });
 });
 
@@ -147,6 +148,7 @@ describe("FoldersPanel tree", () => {
       "Delete folder",
     ]);
     expect(buttonIn(trip, "Delete folder")?.className).toBe(`${CLASS.action} ${CLASS.actionDanger}`);
+    expect(buttonIn(trip, "Delete folder")?.textContent).toBe("\u{1F5D1}︎");
     expect(trip.getAttribute("draggable")).toBe("true");
   });
 });
@@ -235,6 +237,32 @@ describe("FoldersPanel new subfolder and rename", () => {
     fireEvent.change(again, { target: { value: "Odds" } });
     fireEvent.keyDown(again, { key: "Enter" });
     expect(rig.calls).toEqual([{ op: "renameFolder", rel: "misc", newName: "Odds" }]);
+  });
+
+  it("selects the whole old name each time the field opens, after a cancelled rename too", () => {
+    mount();
+    fireEvent.click(buttonIn(row("misc"), "Rename folder")!);
+    const input = screen.getByRole<HTMLInputElement>("textbox", { name: "Folder name" });
+    fireEvent.change(input, { target: { value: "Od" } });
+    fireEvent.keyDown(input, { key: "Escape" });
+    fireEvent.click(buttonIn(row("misc"), "Rename folder")!);
+    const again = screen.getByRole<HTMLInputElement>("textbox", { name: "Folder name" });
+    expect(again.value).toBe("misc");
+    expect([again.selectionStart, again.selectionEnd]).toEqual([0, "misc".length]);
+  });
+
+  it("selects the whole old name again after core refuses a rename", () => {
+    const rig = mount();
+    rig.api.project.renameFolder = async (rel, newName) => void rig.calls.push({ op: "renameFolder", rel, newName });
+    fireEvent.click(buttonIn(row("misc"), "Rename folder")!);
+    const input = screen.getByRole<HTMLInputElement>("textbox", { name: "Folder name" });
+    fireEvent.change(input, { target: { value: "trip" } });
+    fireEvent.keyDown(input, { key: "Enter" });
+    expect(rig.calls).toEqual([{ op: "renameFolder", rel: "misc", newName: "trip" }]);
+    fireEvent.click(buttonIn(row("misc"), "Rename folder")!);
+    const again = screen.getByRole<HTMLInputElement>("textbox", { name: "Folder name" });
+    expect(again.value).toBe("misc");
+    expect([again.selectionStart, again.selectionEnd]).toEqual([0, "misc".length]);
   });
 });
 

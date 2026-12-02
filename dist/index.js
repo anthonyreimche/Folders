@@ -32,13 +32,13 @@ function s(e) {
 	let t = o;
 	return `
 :where(.${t.panel}) { display: flex; flex-direction: column; gap: 0.25rem; padding: 0.5rem; }
-:where(.${t.empty}) { padding: 0.25rem 0.5rem; font-size: 11px; color: ${e.textMuted}; }
-:where(.${t.row}) { display: flex; cursor: pointer; align-items: center; gap: 0.25rem; border-radius: 0.25rem; padding-block: 0.25rem; padding-right: 0.25rem; font-size: 11px; }
+:where(.${t.empty}) { padding: 0.25rem 0.5rem; font-size: ${e.textSm}; color: ${e.textMuted}; }
+:where(.${t.row}) { display: flex; cursor: pointer; align-items: center; gap: 0.25rem; border-radius: 0.25rem; padding-block: 0.25rem; padding-right: 0.25rem; font-size: ${e.textSm}; }
 :where(.${t.rowDragOver}) { background-color: color-mix(in oklab, ${e.accent} 20%, transparent); box-shadow: 0 0 0 1px ${e.accent}; }
 :where(.${t.rowActive}) { background-color: ${e.surface3}; color: ${e.textPrimary}; }
 :where(.${t.rowIdle}) { color: ${e.textSecondary}; }
 @media (hover: hover) { :where(.${t.rowIdle}:hover) { background-color: ${e.surface2}; color: ${e.textPrimary}; } }
-:where(.${t.toggle}) { flex-shrink: 0; }
+:where(.${t.toggle}) { width: 0.75rem; padding-inline: 0; flex-shrink: 0; }
 :where(.${t.spacer}) { width: 0.75rem; flex-shrink: 0; }
 :where(.${t.name}) { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 :where(.${t.nameInput}) { min-width: 0; flex: 1; }
@@ -46,7 +46,6 @@ function s(e) {
 :where(.${t.action}) { display: none; }
 @media (hover: hover) { :where(.${t.row}:hover .${t.action}) { display: inline-flex; } :where(.${t.actionDanger}:hover) { color: ${e.labelRed}; } }
 :where(.${t.count}) { margin-left: 0.125rem; color: ${e.textMuted}; }
-html.sl-larger-text .${t.empty}, html.sl-larger-text .${t.row} { font-size: 13px !important; line-height: 1.45 !important; }
 `;
 }
 var c = [];
@@ -72,7 +71,7 @@ function l() {
 		node: e,
 		depth: 1,
 		ctx: b
-	}))) : /* @__PURE__ */ t.createElement("p", { className: o.empty }, "Open a folder to start — its images are decoded and cached in a .safelight working directory inside it."), g.filter((e) => !e.open).map((e) => /* @__PURE__ */ t.createElement("div", {
+	}))) : /* @__PURE__ */ t.createElement("p", { className: o.empty }, "No folder open"), g.filter((e) => !e.open).map((e) => /* @__PURE__ */ t.createElement("div", {
 		key: e.id,
 		title: `Open ${e.name}`,
 		onClick: () => {
@@ -83,6 +82,7 @@ function l() {
 	}, /* @__PURE__ */ t.createElement("span", { className: o.spacer }), /* @__PURE__ */ t.createElement("span", { className: o.name }, e.name))), /* @__PURE__ */ t.createElement(r, {
 		full: !0,
 		size: "sm",
+		title: "Open a folder to work in. Its images are decoded and cached in a .safelight working directory inside it.",
 		onClick: () => void h(),
 		disabled: m
 	}, m ? "Opening…" : "Open Folder…"));
@@ -103,20 +103,14 @@ function u({ node: e, depth: n, ctx: r }) {
 	})));
 }
 function d({ node: e, depth: r, label: a, ctx: s, expanded: c, onToggle: l }) {
-	let { Button: u, TextInput: d } = n.ui, f = s.activeFolder === e.path, p = e.path === "", m = s.editing === e.path, [h, g] = t.useState(!1), _ = t.useRef(!1), [v, y] = t.useState(e.name);
-	t.useEffect(() => {
-		m && y(e.name);
-	}, [m, e.name]);
-	let b = (t) => {
-		s.setEditing(null), _.current ? _.current = !1 : n.project.renameFolder(e.path, t);
-	}, x = async () => {
+	let { Button: u } = n.ui, d = s.activeFolder === e.path, p = e.path === "", m = s.editing === e.path, [h, g] = t.useState(!1), _ = async () => {
 		await n.ui.confirmDialog({
 			title: "Delete folder",
 			message: `Delete the folder "${e.name}" and everything inside it from disk, and remove its photos from the catalogue? This can't be undone.`,
 			confirmLabel: "Delete",
 			variant: "danger"
 		}) && n.project.deleteFolder(e.path);
-	}, S = (t) => {
+	}, v = (t) => {
 		if (s.readOnly) return;
 		t.preventDefault(), t.stopPropagation(), g(!1);
 		let r = t.dataTransfer.getData("application/x-safelight-photos");
@@ -126,7 +120,7 @@ function d({ node: e, depth: r, label: a, ctx: s, expanded: c, onToggle: l }) {
 		}
 		let a = t.dataTransfer.getData(i);
 		a && n.project.moveFolder(a, e.path);
-	}, C = h ? o.rowDragOver : f ? o.rowActive : o.rowIdle;
+	}, y = h ? o.rowDragOver : d ? o.rowActive : o.rowIdle;
 	return /* @__PURE__ */ t.createElement("div", {
 		draggable: !p && !m && !s.readOnly,
 		onDragStart: (t) => {
@@ -137,10 +131,10 @@ function d({ node: e, depth: r, label: a, ctx: s, expanded: c, onToggle: l }) {
 			!s.readOnly && (t.includes("application/x-safelight-photos") || t.includes("application/x-safelight-folder")) && (e.preventDefault(), e.dataTransfer.dropEffect = "move", h || g(!0));
 		},
 		onDragLeave: () => g(!1),
-		onDrop: S,
+		onDrop: v,
 		onClick: () => s.onSelect(e.path),
 		style: { paddingLeft: 8 + r * 12 },
-		className: `${o.row} ${C}`
+		className: `${o.row} ${y}`
 	}, c === void 0 ? /* @__PURE__ */ t.createElement("span", { className: o.spacer }) : /* @__PURE__ */ t.createElement(u, {
 		variant: "ghost",
 		size: "sm",
@@ -148,18 +142,9 @@ function d({ node: e, depth: r, label: a, ctx: s, expanded: c, onToggle: l }) {
 			e.stopPropagation(), l?.();
 		},
 		className: o.toggle
-	}, c ? "▾" : "▸"), m ? /* @__PURE__ */ t.createElement(d, {
-		value: v,
-		onChange: y,
-		autoFocus: !0,
-		onFocus: (e) => e.currentTarget.select(),
-		"aria-label": "Folder name",
-		onClick: (e) => e.stopPropagation(),
-		onKeyDown: (e) => {
-			e.key === "Enter" ? e.currentTarget.blur() : e.key === "Escape" && (_.current = !0, e.currentTarget.blur());
-		},
-		onBlur: (e) => b(e.currentTarget.value),
-		className: o.nameInput
+	}, c ? "▾" : "▸"), m ? /* @__PURE__ */ t.createElement(f, {
+		node: e,
+		onDone: () => s.setEditing(null)
 	}) : /* @__PURE__ */ t.createElement("span", { className: o.name }, a ?? e.name), s.readOnly ? e.count > 0 && /* @__PURE__ */ t.createElement("div", { className: o.actions }, /* @__PURE__ */ t.createElement("span", { className: o.count }, e.count)) : !m && /* @__PURE__ */ t.createElement("div", { className: o.actions }, /* @__PURE__ */ t.createElement(u, {
 		variant: "ghost",
 		size: "sm",
@@ -183,20 +168,38 @@ function d({ node: e, depth: r, label: a, ctx: s, expanded: c, onToggle: l }) {
 		title: "Delete folder",
 		"aria-label": "Delete folder",
 		onClick: (e) => {
-			e.stopPropagation(), x();
+			e.stopPropagation(), _();
 		},
 		className: `${o.action} ${o.actionDanger}`
-	}, "🗑")), e.count > 0 && /* @__PURE__ */ t.createElement("span", { className: o.count }, e.count)));
+	}, "🗑︎")), e.count > 0 && /* @__PURE__ */ t.createElement("span", { className: o.count }, e.count)));
+}
+function f({ node: e, onDone: r }) {
+	let { TextInput: i } = n.ui, [a, s] = t.useState(e.name), c = t.useRef(!1), l = (t) => {
+		r(), !c.current && n.project.renameFolder(e.path, t);
+	};
+	return /* @__PURE__ */ t.createElement(i, {
+		value: a,
+		onChange: s,
+		autoFocus: !0,
+		onFocus: (e) => e.currentTarget.select(),
+		"aria-label": "Folder name",
+		onClick: (e) => e.stopPropagation(),
+		onKeyDown: (e) => {
+			e.key === "Enter" ? e.currentTarget.blur() : e.key === "Escape" && (c.current = !0, e.currentTarget.blur());
+		},
+		onBlur: (e) => l(e.currentTarget.value),
+		className: o.nameInput
+	});
 }
 //#endregion
 //#region src/index.tsx
-var f = "core.folders", p = "safelight.folders.styles";
-function m(e) {
+var p = "core.folders", m = "safelight.folders.styles";
+function h(e) {
 	r(e), e.registerStylesheet({
-		id: p,
+		id: m,
 		css: s(e.ui.tokens)
 	}), e.registerPanel({
-		id: f,
+		id: p,
 		title: "Folders",
 		component: l,
 		defaultDock: {
@@ -208,6 +211,6 @@ function m(e) {
 	});
 }
 //#endregion
-export { f as PANEL_ID, p as STYLESHEET_ID, m as activate };
+export { p as PANEL_ID, m as STYLESHEET_ID, h as activate };
 
 //# sourceMappingURL=index.js.map

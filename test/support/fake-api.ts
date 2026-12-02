@@ -6,22 +6,47 @@
 // in `confirms` until the test answers them.
 
 import * as React from "react";
-import { create } from "zustand";
+import { create, type StoreApi as ZustandStore, type UseBoundStore } from "zustand";
 import type {
   ButtonProps,
   ConfirmDialogOptions,
   FolderNode,
   PanelContribution,
-  ProjectStoreState,
+  ProjectState,
   SafelightAPI,
-  StoreApi,
   StylesheetContribution,
   TextInputProps,
-  UIStoreState,
-  UiTokens,
+  UIState,
+  UITokens,
 } from "../../src/safelight";
 
-export const TOKENS: UiTokens = {
+type StoreApi<T> = UseBoundStore<ZustandStore<T>>;
+type UIStoreState = Pick<UIState, "activeFolder" | "setActiveFolder">;
+type ProjectStoreState = Pick<ProjectState, "name" | "tree" | "opening" | "openProjectPicker">;
+type Tokens = Pick<
+  UITokens,
+  "surface1" | "surface2" | "surface3" | "textPrimary" | "textSecondary" | "textMuted" | "accent" | "labelRed" | "textSm"
+>;
+
+/** The members of the API the extension touches; the rest stay absent. */
+interface FakeMembers {
+  version: SafelightAPI["version"];
+  extensionId: string;
+  react: SafelightAPI["react"];
+  registerPanel: SafelightAPI["registerPanel"];
+  registerStylesheet: SafelightAPI["registerStylesheet"];
+  ui: { tokens: Tokens } & Pick<SafelightAPI["ui"], "confirmDialog"> & {
+      Button: (props: ButtonProps) => React.ReactElement;
+      TextInput: (props: TextInputProps) => React.ReactElement;
+    };
+  stores: { useUIStore: StoreApi<UIStoreState>; useProjectStore: StoreApi<ProjectStoreState> };
+  project: Pick<SafelightAPI["project"], "createFolder" | "renameFolder" | "moveFolder" | "movePhotos" | "deleteFolder">;
+  library?: FakeLibrary;
+}
+
+export type FakeLibrary = Pick<SafelightAPI["library"], "useSources" | "useOpenSource" | "openSource">;
+
+export const TOKENS: Tokens = {
   surface1: "var(--color-surface-1)",
   surface2: "var(--color-surface-2)",
   surface3: "var(--color-surface-3)",
@@ -30,6 +55,7 @@ export const TOKENS: UiTokens = {
   textMuted: "var(--color-text-muted)",
   accent: "var(--color-accent)",
   labelRed: "var(--color-label-red)",
+  textSm: "var(--sl-text-sm)",
 };
 
 function Button({ variant = "secondary", size = "md", full: _full, active: _active, ...rest }: ButtonProps) {
@@ -91,9 +117,16 @@ export interface RigOptions {
   tree?: FolderNode | null;
   activeFolder?: string | null;
   opening?: boolean;
+  library?: FakeLibrary;
 }
 
-export function fakeApi({ name = "pics", tree = null, activeFolder = null, opening = false }: RigOptions = {}): Rig {
+export function fakeApi({
+  name = "pics",
+  tree = null,
+  activeFolder = null,
+  opening = false,
+  library,
+}: RigOptions = {}): Rig {
   const calls: ProjectCall[] = [];
   const confirms: PendingConfirm[] = [];
   const panels: PanelContribution[] = [];
@@ -120,7 +153,7 @@ export function fakeApi({ name = "pics", tree = null, activeFolder = null, openi
     if (current) project.setState({ tree: mapTree(current, fn) });
   };
 
-  const api: SafelightAPI = {
+  const members: FakeMembers = {
     version: 1,
     extensionId: "safelight.folders",
     react: React,
@@ -155,9 +188,10 @@ export function fakeApi({ name = "pics", tree = null, activeFolder = null, openi
         if (active !== null && (active === rel || active.startsWith(`${rel}/`))) ui.getState().setActiveFolder(null);
       },
     },
+    library,
   };
   return {
-    api,
+    api: members as unknown as SafelightAPI,
     ui,
     project,
     calls,

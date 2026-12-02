@@ -37,25 +37,46 @@ describe("activate", () => {
     expect(css).toContain(`:where(.${CLASS.actionDanger}:hover) { color: var(--color-label-red); }`);
   });
 
-  it("keeps every rule but Larger text at zero specificity", () => {
+  it("gives the disclosure toggle the spacer's width, so siblings line up and each level steps 12 px", () => {
     const rig = fakeApi();
     activate(rig.api);
-    const rules = rig.stylesheets[0].css
-      .split("\n")
-      .filter((line) => line.includes("safelight-folders"))
-      .filter((line) => !line.startsWith("html.sl-larger-text"));
+    const lines = rig.stylesheets[0].css.split("\n");
+    const declarations = (c: string) => {
+      const rule = lines.find((line) => line.startsWith(`:where(.${c}) {`)) ?? "";
+      const body = rule.slice(rule.indexOf("{") + 1, rule.lastIndexOf("}"));
+      return new Map(
+        body
+          .split(";")
+          .map((d) => d.split(":").map((p) => p.trim()))
+          .filter(([name]) => name)
+          .map(([name, value]) => [name, value] as const),
+      );
+    };
+    const toggle = declarations(CLASS.toggle);
+    const spacer = declarations(CLASS.spacer);
+    expect(spacer.get("width")).toBe("0.75rem");
+    expect(toggle.get("width")).toBe(spacer.get("width"));
+    expect(toggle.get("padding-inline")).toBe("0");
+  });
+
+  it("keeps every rule at zero specificity", () => {
+    const rig = fakeApi();
+    activate(rig.api);
+    const rules = rig.stylesheets[0].css.split("\n").filter((line) => line.includes("safelight-folders"));
     const selectors = rules.flatMap((line) => line.match(/[^{}]+(?=\{)/g) ?? []).map((s) => s.trim());
     const plain = selectors.filter((s) => !s.startsWith("@media") && !s.startsWith(":where("));
     expect(plain).toEqual([]);
   });
 
-  it("enlarges the panel's 11 px text under Accessibility ▸ Larger text", () => {
+  it("sizes the panel's text from core's small type token, which follows Accessibility ▸ Larger text", () => {
     const rig = fakeApi();
     activate(rig.api);
-    const rule = rig.stylesheets[0].css.split("\n").find((line) => line.startsWith("html.sl-larger-text"));
+    const css = rig.stylesheets[0].css;
     for (const c of [CLASS.empty, CLASS.row]) {
-      expect(rule).toContain(`html.sl-larger-text .${c}`);
+      const rule = css.split("\n").find((line) => line.startsWith(`:where(.${c}) {`));
+      expect(rule).toContain("font-size: var(--sl-text-sm);");
     }
-    expect(rule).toContain("font-size: 13px !important; line-height: 1.45 !important;");
+    expect(css).not.toMatch(/font-size:\s*\d+px/);
+    expect(css).not.toContain("sl-larger-text");
   });
 });

@@ -14,7 +14,7 @@ import { create } from "zustand";
 import { CLASS, DND_PHOTOS, FoldersPanel } from "../src/FoldersPanel";
 import { React, initRuntime } from "../src/rt";
 import type { FolderNode, LibrarySourceEntry } from "../src/safelight";
-import { fakeApi, folder, type RigOptions } from "./support/fake-api";
+import { type FakeLibrary, fakeApi, folder, type RigOptions } from "./support/fake-api";
 
 afterEach(cleanup);
 
@@ -22,19 +22,19 @@ const LOCAL: FolderNode = folder("", [folder("trip", [], 2)]);
 const ALBUMS: FolderNode = folder("", [folder("Summer", [], 12), folder("Family", [], 3)]);
 
 function mount(options: RigOptions) {
-  const rig = fakeApi(options);
   const state = create<{ open: string | null }>()(() => ({ open: null }));
   const opened: string[] = [];
   const entries = (open: string | null): LibrarySourceEntry[] => [
     { id: "immich", name: "Immich", extensionId: "ext.immich", open: open === "immich" },
   ];
-  rig.api.library = {
+  const library: FakeLibrary = {
     useSources: () => entries(state((s) => s.open)),
     useOpenSource: () => (state((s) => s.open) ? { id: "immich", name: "Immich" } : null),
     openSource: async (id) => {
       opened.push(id);
     },
   };
+  const rig = fakeApi({ ...options, library });
   initRuntime(rig.api);
   render(<FoldersPanel />);
   return { rig, state, opened };
