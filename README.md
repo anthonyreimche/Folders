@@ -20,6 +20,12 @@ The Library **Folders** panel: the open project's folder tree.
 Every change happens on disk. Ratings, edits and cached previews follow the
 photos.
 
+**Folders gone from disk** (Safelight 3.2.10 and later): a folder that was
+moved or deleted while its photos were in the catalogue stays in the tree,
+dimmed, so its photos can still be found and pointed at their new place with
+**Locate…** in the grid. It offers no new folder, rename, delete or drag and
+drop, since there is nothing on disk to change.
+
 **Web folders** (Safelight 3.2.4 and later): photos an extension brings in
 from a server, such as Immich albums with **Immich Web Folders**, show as a
 row under the tree. Click it to open them like a folder: the server's albums

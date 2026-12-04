@@ -8741,6 +8741,9 @@ export interface FolderNode {
     count: number;
     /** Set when the folder couldn't be listed, so its contents are unknown. */
     unreadable?: boolean;
+    /** Set when the folder is no longer on disk and is shown only for its photos
+     *  whose original is missing. Needs Safelight 3.2.10. */
+    gone?: boolean;
 }
 
 // src/state/photo-auto-adjust.ts

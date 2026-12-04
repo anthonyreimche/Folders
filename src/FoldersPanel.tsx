@@ -28,6 +28,7 @@ export const CLASS = {
   rowIdle: `${P}-row-idle`,
   rowActive: `${P}-row-active`,
   rowDragOver: `${P}-row-dragover`,
+  rowGone: `${P}-row-gone`,
   toggle: `${P}-toggle`,
   spacer: `${P}-spacer`,
   name: `${P}-name`,
@@ -61,10 +62,13 @@ export function foldersCss(t: UITokens): string {
 :where(.${c.action}) { display: none; }
 @media (hover: hover) { :where(.${c.row}:hover .${c.action}) { display: inline-flex; } :where(.${c.actionDanger}:hover) { color: ${t.labelRed}; } }
 :where(.${c.count}) { margin-left: 0.125rem; color: ${t.textMuted}; }
+:where(.${c.rowGone} .${c.name}, .${c.rowGone} .${c.count}) { opacity: 0.4; }
 `;
 }
 
 const NO_SOURCES: LibrarySourceEntry[] = [];
+
+const NOT_ON_DISK = "This folder isn't on disk. It's kept for its photos whose original is missing.";
 
 // Shared row behaviour threaded down the folder tree.
 interface FolderTreeCtx {
@@ -185,6 +189,10 @@ function FolderRow({
   const isActive = ctx.activeFolder === node.path;
   const isRoot = node.path === "";
   const isEditing = ctx.editing === node.path;
+  // Gone from disk, kept for its missing photos (Safelight 3.2.10): it can be
+  // selected, but nothing on disk can change it.
+  const gone = node.gone === true;
+  const fixed = ctx.readOnly || gone;
   const [dragOver, setDragOver] = React.useState(false);
 
   const handleDelete = async () => {
@@ -198,7 +206,7 @@ function FolderRow({
   };
 
   const handleDrop = (e: DragEvent) => {
-    if (ctx.readOnly) return;
+    if (fixed) return;
     e.preventDefault();
     e.stopPropagation();
     setDragOver(false);
@@ -212,17 +220,18 @@ function FolderRow({
   };
 
   const state = dragOver ? CLASS.rowDragOver : isActive ? CLASS.rowActive : CLASS.rowIdle;
+  const actionTitle = (name: string) => (gone ? NOT_ON_DISK : name);
 
   return (
     <div
-      draggable={!isRoot && !isEditing && !ctx.readOnly}
+      draggable={!isRoot && !isEditing && !fixed}
       onDragStart={(e) => {
         e.dataTransfer.setData(DND_FOLDER, node.path);
         e.dataTransfer.effectAllowed = "move";
       }}
       onDragOver={(e) => {
         const t = e.dataTransfer.types;
-        if (!ctx.readOnly && (t.includes(DND_PHOTOS) || t.includes(DND_FOLDER))) {
+        if (!fixed && (t.includes(DND_PHOTOS) || t.includes(DND_FOLDER))) {
           e.preventDefault();
           e.dataTransfer.dropEffect = "move";
           if (!dragOver) setDragOver(true);
@@ -232,7 +241,7 @@ function FolderRow({
       onDrop={handleDrop}
       onClick={() => ctx.onSelect(node.path)}
       style={{ paddingLeft: 8 + depth * 12 }}
-      className={`${CLASS.row} ${state}`}
+      className={gone ? `${CLASS.row} ${state} ${CLASS.rowGone}` : `${CLASS.row} ${state}`}
     >
       {expanded !== undefined ? (
         <Button
@@ -253,7 +262,9 @@ function FolderRow({
       {isEditing ? (
         <RenameField node={node} onDone={() => ctx.setEditing(null)} />
       ) : (
-        <span className={CLASS.name}>{label ?? node.name}</span>
+        <span className={CLASS.name} title={gone ? NOT_ON_DISK : undefined}>
+          {label ?? node.name}
+        </span>
       )}
 
       {ctx.readOnly ? (
@@ -267,7 +278,9 @@ function FolderRow({
           <Button
             variant="ghost"
             size="sm"
-            title="New subfolder"
+            title={actionTitle("New subfolder")}
+            aria-label="New subfolder"
+            disabled={gone}
             onClick={(e) => {
               e.stopPropagation();
               void ctx.onNewFolder(node);
@@ -281,7 +294,8 @@ function FolderRow({
               <Button
                 variant="ghost"
                 size="sm"
-                title="Rename folder"
+                title={actionTitle("Rename folder")}
+                disabled={gone}
                 onClick={(e) => {
                   e.stopPropagation();
                   ctx.setEditing(node.path);
@@ -294,8 +308,9 @@ function FolderRow({
               <Button
                 variant="ghost"
                 size="sm"
-                title="Delete folder"
+                title={actionTitle("Delete folder")}
                 aria-label="Delete folder"
+                disabled={gone}
                 onClick={(e) => {
                   e.stopPropagation();
                   void handleDelete();

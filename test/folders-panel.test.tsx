@@ -320,3 +320,57 @@ describe("FoldersPanel drag and drop", () => {
     expect(rig.calls).toEqual([]);
   });
 });
+
+// A folder gone from disk stays in the tree for its photos whose original is
+// missing (Safelight 3.2.10 marks it `gone`). Nothing on disk can change it, so
+// its disk actions are off and say why, and it is dimmed as a missing photo is.
+// It can still be selected, so the grid shows its photos and Locate… them.
+describe("FoldersPanel with a folder gone from disk", () => {
+  const GONE_TREE: FolderNode = folder("", [{ ...folder("Archive", [], 3), gone: true }, folder("misc")]);
+  const NOT_ON_DISK = "This folder isn't on disk. It's kept for its photos whose original is missing.";
+
+  function actionIn(el: HTMLElement, name: string): HTMLButtonElement | null {
+    return el.querySelector<HTMLButtonElement>(`button[aria-label="${name}"]`);
+  }
+
+  it("turns off its disk actions, each saying the folder isn't on disk", () => {
+    mount({ tree: GONE_TREE });
+    for (const name of ["New subfolder", "Rename folder", "Delete folder"]) {
+      const button = actionIn(row("Archive"), name);
+      expect(button?.disabled).toBe(true);
+      expect(button?.title).toBe(NOT_ON_DISK);
+    }
+    for (const name of ["New subfolder", "Rename folder", "Delete folder"]) {
+      const button = actionIn(row("misc"), name);
+      expect(button?.disabled).toBe(false);
+      expect(button?.title).toBe(name);
+    }
+  });
+
+  it("is dimmed, with the reason in its tooltip", () => {
+    mount({ tree: GONE_TREE });
+    expect(row("Archive").className).toBe(`${CLASS.row} ${CLASS.rowIdle} ${CLASS.rowGone}`);
+    expect(screen.getByText("Archive").title).toBe(NOT_ON_DISK);
+    expect(row("misc").className).toBe(`${CLASS.row} ${CLASS.rowIdle}`);
+    expect(screen.getByText("misc").title).toBe("");
+  });
+
+  it("can't be dragged, and takes no photo or folder drop", () => {
+    const rig = mount({ tree: GONE_TREE });
+    expect(row("Archive").getAttribute("draggable")).toBe("false");
+    const dataTransfer = transfer({ [DND_PHOTOS]: "x" });
+    expect(fireEvent.dragOver(row("Archive"), { dataTransfer })).toBe(true);
+    expect(row("Archive").className).not.toContain(CLASS.rowDragOver);
+    fireEvent.drop(row("Archive"), { dataTransfer: transfer({ [DND_PHOTOS]: JSON.stringify(["a"]) }) });
+    fireEvent.drop(row("Archive"), { dataTransfer: transfer({ [DND_FOLDER]: "misc" }) });
+    expect(rig.calls).toEqual([]);
+  });
+
+  it("can still be selected, so the grid shows its photos", () => {
+    const rig = mount({ tree: GONE_TREE });
+    fireEvent.click(row("Archive"));
+    expect(rig.ui.getState().activeFolder).toBe("Archive");
+    expect(row("Archive").className).toBe(`${CLASS.row} ${CLASS.rowActive} ${CLASS.rowGone}`);
+    expect(row("Archive").querySelector(`.${CLASS.count}`)?.textContent).toBe("3");
+  });
+});

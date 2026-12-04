@@ -35,6 +35,8 @@ describe("activate", () => {
     );
     expect(css).toContain(`:where(.${CLASS.row}:hover .${CLASS.action}) { display: inline-flex; }`);
     expect(css).toContain(`:where(.${CLASS.actionDanger}:hover) { color: var(--color-label-red); }`);
+    // A folder gone from disk dims as a missing photo's preview does.
+    expect(css).toContain(`:where(.${CLASS.rowGone} .${CLASS.name}, .${CLASS.rowGone} .${CLASS.count}) { opacity: 0.4; }`);
   });
 
   it("gives the disclosure toggle the spacer's width, so siblings line up and each level steps 12 px", () => {

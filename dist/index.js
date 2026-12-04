@@ -19,6 +19,7 @@ var i = "application/x-safelight-folder", a = "safelight-folders", o = {
 	rowIdle: `${a}-row-idle`,
 	rowActive: `${a}-row-active`,
 	rowDragOver: `${a}-row-dragover`,
+	rowGone: `${a}-row-gone`,
 	toggle: `${a}-toggle`,
 	spacer: `${a}-spacer`,
 	name: `${a}-name`,
@@ -46,11 +47,12 @@ function s(e) {
 :where(.${t.action}) { display: none; }
 @media (hover: hover) { :where(.${t.row}:hover .${t.action}) { display: inline-flex; } :where(.${t.actionDanger}:hover) { color: ${e.labelRed}; } }
 :where(.${t.count}) { margin-left: 0.125rem; color: ${e.textMuted}; }
+:where(.${t.rowGone} .${t.name}, .${t.rowGone} .${t.count}) { opacity: 0.4; }
 `;
 }
-var c = [];
-function l() {
-	let { Button: r } = n.ui, { useUIStore: i, useProjectStore: a } = n.stores, s = i((e) => e.activeFolder), l = i((e) => e.setActiveFolder), f = a((e) => e.name), p = a((e) => e.tree), m = a((e) => e.opening), h = a((e) => e.openProjectPicker), g = (n.library?.useSources ?? (() => c))(), _ = (n.library?.useOpenSource ?? (() => null))(), [v, y] = t.useState(null), b = {
+var c = [], l = "This folder isn't on disk. It's kept for its photos whose original is missing.";
+function u() {
+	let { Button: r } = n.ui, { useUIStore: i, useProjectStore: a } = n.stores, s = i((e) => e.activeFolder), l = i((e) => e.setActiveFolder), u = a((e) => e.name), p = a((e) => e.tree), m = a((e) => e.opening), h = a((e) => e.openProjectPicker), g = (n.library?.useSources ?? (() => c))(), _ = (n.library?.useOpenSource ?? (() => null))(), [v, y] = t.useState(null), b = {
 		readOnly: _ !== null,
 		activeFolder: s,
 		onSelect: l,
@@ -61,12 +63,12 @@ function l() {
 			i && y(i);
 		}
 	};
-	return /* @__PURE__ */ t.createElement("div", { className: o.panel }, p ? /* @__PURE__ */ t.createElement(t.Fragment, null, /* @__PURE__ */ t.createElement(d, {
+	return /* @__PURE__ */ t.createElement("div", { className: o.panel }, p ? /* @__PURE__ */ t.createElement(t.Fragment, null, /* @__PURE__ */ t.createElement(f, {
 		node: p,
 		depth: 0,
-		label: f || p.name,
+		label: u || p.name,
 		ctx: b
-	}), p.children.map((e) => /* @__PURE__ */ t.createElement(u, {
+	}), p.children.map((e) => /* @__PURE__ */ t.createElement(d, {
 		key: e.path,
 		node: e,
 		depth: 1,
@@ -87,32 +89,32 @@ function l() {
 		disabled: m
 	}, m ? "Opening…" : "Open Folder…"));
 }
-function u({ node: e, depth: n, ctx: r }) {
+function d({ node: e, depth: n, ctx: r }) {
 	let [i, a] = t.useState(!0);
-	return /* @__PURE__ */ t.createElement(t.Fragment, null, /* @__PURE__ */ t.createElement(d, {
+	return /* @__PURE__ */ t.createElement(t.Fragment, null, /* @__PURE__ */ t.createElement(f, {
 		node: e,
 		depth: n,
 		ctx: r,
 		expanded: e.children.length > 0 ? i : void 0,
 		onToggle: () => a((e) => !e)
-	}), i && e.children.map((e) => /* @__PURE__ */ t.createElement(u, {
+	}), i && e.children.map((e) => /* @__PURE__ */ t.createElement(d, {
 		key: e.path,
 		node: e,
 		depth: n + 1,
 		ctx: r
 	})));
 }
-function d({ node: e, depth: r, label: a, ctx: s, expanded: c, onToggle: l }) {
-	let { Button: u } = n.ui, d = s.activeFolder === e.path, p = e.path === "", m = s.editing === e.path, [h, g] = t.useState(!1), _ = async () => {
+function f({ node: e, depth: r, label: a, ctx: s, expanded: c, onToggle: u }) {
+	let { Button: d } = n.ui, f = s.activeFolder === e.path, m = e.path === "", h = s.editing === e.path, g = e.gone === !0, _ = s.readOnly || g, [v, y] = t.useState(!1), b = async () => {
 		await n.ui.confirmDialog({
 			title: "Delete folder",
 			message: `Delete the folder "${e.name}" and everything inside it from disk, and remove its photos from the catalogue? This can't be undone.`,
 			confirmLabel: "Delete",
 			variant: "danger"
 		}) && n.project.deleteFolder(e.path);
-	}, v = (t) => {
-		if (s.readOnly) return;
-		t.preventDefault(), t.stopPropagation(), g(!1);
+	}, x = (t) => {
+		if (_) return;
+		t.preventDefault(), t.stopPropagation(), y(!1);
 		let r = t.dataTransfer.getData("application/x-safelight-photos");
 		if (r) {
 			n.project.movePhotos(JSON.parse(r), e.path);
@@ -120,60 +122,67 @@ function d({ node: e, depth: r, label: a, ctx: s, expanded: c, onToggle: l }) {
 		}
 		let a = t.dataTransfer.getData(i);
 		a && n.project.moveFolder(a, e.path);
-	}, y = h ? o.rowDragOver : d ? o.rowActive : o.rowIdle;
+	}, S = v ? o.rowDragOver : f ? o.rowActive : o.rowIdle, C = (e) => g ? l : e;
 	return /* @__PURE__ */ t.createElement("div", {
-		draggable: !p && !m && !s.readOnly,
+		draggable: !m && !h && !_,
 		onDragStart: (t) => {
 			t.dataTransfer.setData(i, e.path), t.dataTransfer.effectAllowed = "move";
 		},
 		onDragOver: (e) => {
 			let t = e.dataTransfer.types;
-			!s.readOnly && (t.includes("application/x-safelight-photos") || t.includes("application/x-safelight-folder")) && (e.preventDefault(), e.dataTransfer.dropEffect = "move", h || g(!0));
+			!_ && (t.includes("application/x-safelight-photos") || t.includes("application/x-safelight-folder")) && (e.preventDefault(), e.dataTransfer.dropEffect = "move", v || y(!0));
 		},
-		onDragLeave: () => g(!1),
-		onDrop: v,
+		onDragLeave: () => y(!1),
+		onDrop: x,
 		onClick: () => s.onSelect(e.path),
 		style: { paddingLeft: 8 + r * 12 },
-		className: `${o.row} ${y}`
-	}, c === void 0 ? /* @__PURE__ */ t.createElement("span", { className: o.spacer }) : /* @__PURE__ */ t.createElement(u, {
+		className: g ? `${o.row} ${S} ${o.rowGone}` : `${o.row} ${S}`
+	}, c === void 0 ? /* @__PURE__ */ t.createElement("span", { className: o.spacer }) : /* @__PURE__ */ t.createElement(d, {
 		variant: "ghost",
 		size: "sm",
 		onClick: (e) => {
-			e.stopPropagation(), l?.();
+			e.stopPropagation(), u?.();
 		},
 		className: o.toggle
-	}, c ? "▾" : "▸"), m ? /* @__PURE__ */ t.createElement(f, {
+	}, c ? "▾" : "▸"), h ? /* @__PURE__ */ t.createElement(p, {
 		node: e,
 		onDone: () => s.setEditing(null)
-	}) : /* @__PURE__ */ t.createElement("span", { className: o.name }, a ?? e.name), s.readOnly ? e.count > 0 && /* @__PURE__ */ t.createElement("div", { className: o.actions }, /* @__PURE__ */ t.createElement("span", { className: o.count }, e.count)) : !m && /* @__PURE__ */ t.createElement("div", { className: o.actions }, /* @__PURE__ */ t.createElement(u, {
+	}) : /* @__PURE__ */ t.createElement("span", {
+		className: o.name,
+		title: g ? l : void 0
+	}, a ?? e.name), s.readOnly ? e.count > 0 && /* @__PURE__ */ t.createElement("div", { className: o.actions }, /* @__PURE__ */ t.createElement("span", { className: o.count }, e.count)) : !h && /* @__PURE__ */ t.createElement("div", { className: o.actions }, /* @__PURE__ */ t.createElement(d, {
 		variant: "ghost",
 		size: "sm",
-		title: "New subfolder",
+		title: C("New subfolder"),
+		"aria-label": "New subfolder",
+		disabled: g,
 		onClick: (t) => {
 			t.stopPropagation(), s.onNewFolder(e);
 		},
 		className: o.action
-	}, "+"), !p && /* @__PURE__ */ t.createElement(t.Fragment, null, /* @__PURE__ */ t.createElement(u, {
+	}, "+"), !m && /* @__PURE__ */ t.createElement(t.Fragment, null, /* @__PURE__ */ t.createElement(d, {
 		variant: "ghost",
 		size: "sm",
-		title: "Rename folder",
+		title: C("Rename folder"),
+		disabled: g,
 		onClick: (t) => {
 			t.stopPropagation(), s.setEditing(e.path);
 		},
 		"aria-label": "Rename folder",
 		className: o.action
-	}, "✎"), /* @__PURE__ */ t.createElement(u, {
+	}, "✎"), /* @__PURE__ */ t.createElement(d, {
 		variant: "ghost",
 		size: "sm",
-		title: "Delete folder",
+		title: C("Delete folder"),
 		"aria-label": "Delete folder",
+		disabled: g,
 		onClick: (e) => {
-			e.stopPropagation(), _();
+			e.stopPropagation(), b();
 		},
 		className: `${o.action} ${o.actionDanger}`
 	}, "🗑︎")), e.count > 0 && /* @__PURE__ */ t.createElement("span", { className: o.count }, e.count)));
 }
-function f({ node: e, onDone: r }) {
+function p({ node: e, onDone: r }) {
 	let { TextInput: i } = n.ui, [a, s] = t.useState(e.name), c = t.useRef(!1), l = (t) => {
 		r(), !c.current && n.project.renameFolder(e.path, t);
 	};
@@ -193,15 +202,15 @@ function f({ node: e, onDone: r }) {
 }
 //#endregion
 //#region src/index.tsx
-var p = "core.folders", m = "safelight.folders.styles";
-function h(e) {
+var m = "core.folders", h = "safelight.folders.styles";
+function g(e) {
 	r(e), e.registerStylesheet({
-		id: m,
+		id: h,
 		css: s(e.ui.tokens)
 	}), e.registerPanel({
-		id: p,
+		id: m,
 		title: "Folders",
-		component: l,
+		component: u,
 		defaultDock: {
 			module: "library",
 			direction: "left",
@@ -211,6 +220,6 @@ function h(e) {
 	});
 }
 //#endregion
-export { p as PANEL_ID, m as STYLESHEET_ID, h as activate };
+export { m as PANEL_ID, h as STYLESHEET_ID, g as activate };
 
 //# sourceMappingURL=index.js.map
