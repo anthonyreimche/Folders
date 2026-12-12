@@ -35,6 +35,10 @@ then offers no new folder, rename, delete or drag and drop.
 Until Safelight 3.2.0 this panel was built in. It keeps the built-in panel's
 id (`core.folders`), so layouts saved before then keep it where it was.
 
+## Languages
+
+From 1.2.0, on Safelight 3.2.11 or newer, the panel follows Safelight's language: English, French, German, Simplified Chinese and Traditional Chinese. A new folder takes its name in that language too ("Untitled Folder" in English). The translations are in `locales/`, keyed by the English text.
+
 ## Development
 
 ```bash

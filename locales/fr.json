@@ -1,0 +1,16 @@
+{
+  "Folders": "Dossiers",
+  "No folder open": "Aucun dossier ouvert",
+  "Open {name}": "Ouvrir {name}",
+  "Open a folder to work in. Its images are decoded and cached in a .safelight working directory inside it.": "Ouvrir un dossier dans lequel travailler. Ses images sont décodées et mises en cache dans un dossier de travail .safelight qu'il contient.",
+  "Opening…": "Ouverture…",
+  "Open Folder…": "Ouvrir un dossier…",
+  "Untitled Folder": "Dossier sans titre",
+  "Delete folder": "Supprimer le dossier",
+  "Delete the folder \"{name}\" and everything inside it from disk, and remove its photos from the catalogue? This can't be undone.": "Supprimer le dossier « {name} » et tout son contenu du disque, et retirer ses photos du catalogue ? Cette action est irréversible.",
+  "Delete": "Supprimer",
+  "This folder isn't on disk. It's kept for its photos whose original is missing.": "Ce dossier n'est pas sur le disque. Il est conservé pour ses photos dont l'original est introuvable.",
+  "New subfolder": "Nouveau sous-dossier",
+  "Rename folder": "Renommer le dossier",
+  "Folder name": "Nom du dossier"
+}

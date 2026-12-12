@@ -1,0 +1,16 @@
+{
+  "Folders": "文件夹",
+  "No folder open": "未打开文件夹",
+  "Open {name}": "打开 {name}",
+  "Open a folder to work in. Its images are decoded and cached in a .safelight working directory inside it.": "打开一个要处理的文件夹。其中的图像会被解码，并缓存在文件夹内的 .safelight 工作目录中。",
+  "Opening…": "正在打开…",
+  "Open Folder…": "打开文件夹…",
+  "Untitled Folder": "未命名文件夹",
+  "Delete folder": "删除文件夹",
+  "Delete the folder \"{name}\" and everything inside it from disk, and remove its photos from the catalogue? This can't be undone.": "要从磁盘删除文件夹“{name}”及其中的所有内容，并从目录中移除其中的照片吗？此操作无法撤销。",
+  "Delete": "删除",
+  "This folder isn't on disk. It's kept for its photos whose original is missing.": "此文件夹不在磁盘上。保留它是因为其中有原始文件丢失的照片。",
+  "New subfolder": "新建子文件夹",
+  "Rename folder": "重命名文件夹",
+  "Folder name": "文件夹名称"
+}

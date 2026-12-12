@@ -1,0 +1,16 @@
+{
+  "Folders": "資料夾",
+  "No folder open": "未開啟資料夾",
+  "Open {name}": "開啟 {name}",
+  "Open a folder to work in. Its images are decoded and cached in a .safelight working directory inside it.": "開啟要處理的資料夾。其中的影像會被解碼，並快取在資料夾內的 .safelight 工作目錄中。",
+  "Opening…": "正在開啟…",
+  "Open Folder…": "開啟資料夾…",
+  "Untitled Folder": "未命名資料夾",
+  "Delete folder": "刪除資料夾",
+  "Delete the folder \"{name}\" and everything inside it from disk, and remove its photos from the catalogue? This can't be undone.": "要從磁碟刪除資料夾「{name}」及其中的所有內容，並從目錄中移除其中的相片嗎？此動作無法復原。",
+  "Delete": "刪除",
+  "This folder isn't on disk. It's kept for its photos whose original is missing.": "此資料夾不在磁碟上。保留它是因為其中有原始檔案遺失的相片。",
+  "New subfolder": "新增子資料夾",
+  "Rename folder": "重新命名資料夾",
+  "Folder name": "資料夾名稱"
+}

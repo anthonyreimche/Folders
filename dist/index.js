@@ -52,30 +52,30 @@ function s(e) {
 }
 var c = [], l = "This folder isn't on disk. It's kept for its photos whose original is missing.";
 function u() {
-	let { Button: r } = n.ui, { useUIStore: i, useProjectStore: a } = n.stores, s = i((e) => e.activeFolder), l = i((e) => e.setActiveFolder), u = a((e) => e.name), p = a((e) => e.tree), m = a((e) => e.opening), h = a((e) => e.openProjectPicker), g = (n.library?.useSources ?? (() => c))(), _ = (n.library?.useOpenSource ?? (() => null))(), [v, y] = t.useState(null), b = {
+	let { Button: r } = n.ui, { useUIStore: i, useProjectStore: a } = n.stores, s = i((e) => e.activeFolder), l = i((e) => e.setActiveFolder), u = a((e) => e.name), p = a((e) => e.tree), m = a((e) => e.opening), h = a((e) => e.openProjectPicker), g = (n.library?.useSources ?? (() => c))(), _ = (n.library?.useOpenSource ?? (() => null))(), v = n.i18n.useT(), [y, b] = t.useState(null), x = {
 		readOnly: _ !== null,
 		activeFolder: s,
 		onSelect: l,
-		editing: v,
-		setEditing: y,
+		editing: y,
+		setEditing: b,
 		onNewFolder: async (t) => {
-			let r = e(t.children.map((e) => e.name)), i = await n.project.createFolder(t.path, r);
-			i && y(i);
+			let r = e(t.children.map((e) => e.name), n.i18n.t("Untitled Folder")), i = await n.project.createFolder(t.path, r);
+			i && b(i);
 		}
 	};
 	return /* @__PURE__ */ t.createElement("div", { className: o.panel }, p ? /* @__PURE__ */ t.createElement(t.Fragment, null, /* @__PURE__ */ t.createElement(f, {
 		node: p,
 		depth: 0,
 		label: u || p.name,
-		ctx: b
+		ctx: x
 	}), p.children.map((e) => /* @__PURE__ */ t.createElement(d, {
 		key: e.path,
 		node: e,
 		depth: 1,
-		ctx: b
-	}))) : /* @__PURE__ */ t.createElement("p", { className: o.empty }, "No folder open"), g.filter((e) => !e.open).map((e) => /* @__PURE__ */ t.createElement("div", {
+		ctx: x
+	}))) : /* @__PURE__ */ t.createElement("p", { className: o.empty }, v("No folder open")), g.filter((e) => !e.open).map((e) => /* @__PURE__ */ t.createElement("div", {
 		key: e.id,
-		title: `Open ${e.name}`,
+		title: v("Open {name}", { name: e.name }),
 		onClick: () => {
 			m || n.library?.openSource?.(e.id);
 		},
@@ -84,10 +84,10 @@ function u() {
 	}, /* @__PURE__ */ t.createElement("span", { className: o.spacer }), /* @__PURE__ */ t.createElement("span", { className: o.name }, e.name))), /* @__PURE__ */ t.createElement(r, {
 		full: !0,
 		size: "sm",
-		title: "Open a folder to work in. Its images are decoded and cached in a .safelight working directory inside it.",
+		title: v("Open a folder to work in. Its images are decoded and cached in a .safelight working directory inside it."),
 		onClick: () => void h(),
 		disabled: m
-	}, m ? "Opening…" : "Open Folder…"));
+	}, v(m ? "Opening…" : "Open Folder…")));
 }
 function d({ node: e, depth: n, ctx: r }) {
 	let [i, a] = t.useState(!0);
@@ -105,16 +105,16 @@ function d({ node: e, depth: n, ctx: r }) {
 	})));
 }
 function f({ node: e, depth: r, label: a, ctx: s, expanded: c, onToggle: u }) {
-	let { Button: d } = n.ui, f = s.activeFolder === e.path, m = e.path === "", h = s.editing === e.path, g = e.gone === !0, _ = s.readOnly || g, [v, y] = t.useState(!1), b = async () => {
+	let { Button: d } = n.ui, f = n.i18n.useT(), m = s.activeFolder === e.path, h = e.path === "", g = s.editing === e.path, _ = e.gone === !0, v = s.readOnly || _, [y, b] = t.useState(!1), x = async () => {
 		await n.ui.confirmDialog({
-			title: "Delete folder",
-			message: `Delete the folder "${e.name}" and everything inside it from disk, and remove its photos from the catalogue? This can't be undone.`,
-			confirmLabel: "Delete",
+			title: n.i18n.t("Delete folder"),
+			message: n.i18n.t("Delete the folder \"{name}\" and everything inside it from disk, and remove its photos from the catalogue? This can't be undone.", { name: e.name }),
+			confirmLabel: n.i18n.t("Delete"),
 			variant: "danger"
 		}) && n.project.deleteFolder(e.path);
-	}, x = (t) => {
-		if (_) return;
-		t.preventDefault(), t.stopPropagation(), y(!1);
+	}, S = (t) => {
+		if (v) return;
+		t.preventDefault(), t.stopPropagation(), b(!1);
 		let r = t.dataTransfer.getData("application/x-safelight-photos");
 		if (r) {
 			n.project.movePhotos(JSON.parse(r), e.path);
@@ -122,21 +122,21 @@ function f({ node: e, depth: r, label: a, ctx: s, expanded: c, onToggle: u }) {
 		}
 		let a = t.dataTransfer.getData(i);
 		a && n.project.moveFolder(a, e.path);
-	}, S = v ? o.rowDragOver : f ? o.rowActive : o.rowIdle, C = (e) => g ? l : e;
+	}, C = y ? o.rowDragOver : m ? o.rowActive : o.rowIdle, w = (e) => _ ? f(l) : e;
 	return /* @__PURE__ */ t.createElement("div", {
-		draggable: !m && !h && !_,
+		draggable: !h && !g && !v,
 		onDragStart: (t) => {
 			t.dataTransfer.setData(i, e.path), t.dataTransfer.effectAllowed = "move";
 		},
 		onDragOver: (e) => {
 			let t = e.dataTransfer.types;
-			!_ && (t.includes("application/x-safelight-photos") || t.includes("application/x-safelight-folder")) && (e.preventDefault(), e.dataTransfer.dropEffect = "move", v || y(!0));
+			!v && (t.includes("application/x-safelight-photos") || t.includes("application/x-safelight-folder")) && (e.preventDefault(), e.dataTransfer.dropEffect = "move", y || b(!0));
 		},
-		onDragLeave: () => y(!1),
-		onDrop: x,
+		onDragLeave: () => b(!1),
+		onDrop: S,
 		onClick: () => s.onSelect(e.path),
 		style: { paddingLeft: 8 + r * 12 },
-		className: g ? `${o.row} ${S} ${o.rowGone}` : `${o.row} ${S}`
+		className: _ ? `${o.row} ${C} ${o.rowGone}` : `${o.row} ${C}`
 	}, c === void 0 ? /* @__PURE__ */ t.createElement("span", { className: o.spacer }) : /* @__PURE__ */ t.createElement(d, {
 		variant: "ghost",
 		size: "sm",
@@ -144,59 +144,59 @@ function f({ node: e, depth: r, label: a, ctx: s, expanded: c, onToggle: u }) {
 			e.stopPropagation(), u?.();
 		},
 		className: o.toggle
-	}, c ? "▾" : "▸"), h ? /* @__PURE__ */ t.createElement(p, {
+	}, c ? "▾" : "▸"), g ? /* @__PURE__ */ t.createElement(p, {
 		node: e,
 		onDone: () => s.setEditing(null)
 	}) : /* @__PURE__ */ t.createElement("span", {
 		className: o.name,
-		title: g ? l : void 0
-	}, a ?? e.name), s.readOnly ? e.count > 0 && /* @__PURE__ */ t.createElement("div", { className: o.actions }, /* @__PURE__ */ t.createElement("span", { className: o.count }, e.count)) : !h && /* @__PURE__ */ t.createElement("div", { className: o.actions }, /* @__PURE__ */ t.createElement(d, {
+		title: _ ? f(l) : void 0
+	}, a ?? e.name), s.readOnly ? e.count > 0 && /* @__PURE__ */ t.createElement("div", { className: o.actions }, /* @__PURE__ */ t.createElement("span", { className: o.count }, e.count)) : !g && /* @__PURE__ */ t.createElement("div", { className: o.actions }, /* @__PURE__ */ t.createElement(d, {
 		variant: "ghost",
 		size: "sm",
-		title: C("New subfolder"),
-		"aria-label": "New subfolder",
-		disabled: g,
+		title: w(f("New subfolder")),
+		"aria-label": f("New subfolder"),
+		disabled: _,
 		onClick: (t) => {
 			t.stopPropagation(), s.onNewFolder(e);
 		},
 		className: o.action
-	}, "+"), !m && /* @__PURE__ */ t.createElement(t.Fragment, null, /* @__PURE__ */ t.createElement(d, {
+	}, "+"), !h && /* @__PURE__ */ t.createElement(t.Fragment, null, /* @__PURE__ */ t.createElement(d, {
 		variant: "ghost",
 		size: "sm",
-		title: C("Rename folder"),
-		disabled: g,
+		title: w(f("Rename folder")),
+		disabled: _,
 		onClick: (t) => {
 			t.stopPropagation(), s.setEditing(e.path);
 		},
-		"aria-label": "Rename folder",
+		"aria-label": f("Rename folder"),
 		className: o.action
 	}, "✎"), /* @__PURE__ */ t.createElement(d, {
 		variant: "ghost",
 		size: "sm",
-		title: C("Delete folder"),
-		"aria-label": "Delete folder",
-		disabled: g,
+		title: w(f("Delete folder")),
+		"aria-label": f("Delete folder"),
+		disabled: _,
 		onClick: (e) => {
-			e.stopPropagation(), b();
+			e.stopPropagation(), x();
 		},
 		className: `${o.action} ${o.actionDanger}`
 	}, "🗑︎")), e.count > 0 && /* @__PURE__ */ t.createElement("span", { className: o.count }, e.count)));
 }
 function p({ node: e, onDone: r }) {
-	let { TextInput: i } = n.ui, [a, s] = t.useState(e.name), c = t.useRef(!1), l = (t) => {
-		r(), !c.current && n.project.renameFolder(e.path, t);
+	let { TextInput: i } = n.ui, a = n.i18n.useT(), [s, c] = t.useState(e.name), l = t.useRef(!1), u = (t) => {
+		r(), !l.current && n.project.renameFolder(e.path, t);
 	};
 	return /* @__PURE__ */ t.createElement(i, {
-		value: a,
-		onChange: s,
+		value: s,
+		onChange: c,
 		autoFocus: !0,
 		onFocus: (e) => e.currentTarget.select(),
-		"aria-label": "Folder name",
+		"aria-label": a("Folder name"),
 		onClick: (e) => e.stopPropagation(),
 		onKeyDown: (e) => {
-			e.key === "Enter" ? e.currentTarget.blur() : e.key === "Escape" && (c.current = !0, e.currentTarget.blur());
+			e.key === "Enter" ? e.currentTarget.blur() : e.key === "Escape" && (l.current = !0, e.currentTarget.blur());
 		},
-		onBlur: (e) => l(e.currentTarget.value),
+		onBlur: (e) => u(e.currentTarget.value),
 		className: o.nameInput
 	});
 }

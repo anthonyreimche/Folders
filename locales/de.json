@@ -1,0 +1,16 @@
+{
+  "Folders": "Ordner",
+  "No folder open": "Kein Ordner geöffnet",
+  "Open {name}": "{name} öffnen",
+  "Open a folder to work in. Its images are decoded and cached in a .safelight working directory inside it.": "Einen Ordner zum Arbeiten öffnen. Seine Bilder werden dekodiert und in einem .safelight-Arbeitsverzeichnis darin zwischengespeichert.",
+  "Opening…": "Wird geöffnet…",
+  "Open Folder…": "Ordner öffnen…",
+  "Untitled Folder": "Unbenannter Ordner",
+  "Delete folder": "Ordner löschen",
+  "Delete the folder \"{name}\" and everything inside it from disk, and remove its photos from the catalogue? This can't be undone.": "Den Ordner „{name}“ mit seinem gesamten Inhalt vom Datenträger löschen und seine Fotos aus dem Katalog entfernen? Dies kann nicht rückgängig gemacht werden.",
+  "Delete": "Löschen",
+  "This folder isn't on disk. It's kept for its photos whose original is missing.": "Dieser Ordner ist nicht auf dem Datenträger. Er bleibt für seine Fotos erhalten, deren Original fehlt.",
+  "New subfolder": "Neuer Unterordner",
+  "Rename folder": "Ordner umbenennen",
+  "Folder name": "Ordnername"
+}

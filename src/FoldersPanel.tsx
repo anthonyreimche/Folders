@@ -93,12 +93,16 @@ export function FoldersPanel() {
   // Absent before Safelight 3.2.4; the same on every render, so the hooks keep their order.
   const sources = (api.library?.useSources ?? (() => NO_SOURCES))();
   const openSource = (api.library?.useOpenSource ?? (() => null))();
+  const t = api.i18n.useT();
 
   // relPath of the folder being renamed inline (null = none).
   const [editing, setEditing] = React.useState<string | null>(null);
 
   const onNewFolder = async (node: FolderNode) => {
-    const name = uniqueFolderName(node.children.map((c) => c.name));
+    const name = uniqueFolderName(
+      node.children.map((c) => c.name),
+      api.i18n.t("Untitled Folder"),
+    );
     const created = await api.project.createFolder(node.path, name);
     if (created) setEditing(created);
   };
@@ -122,14 +126,14 @@ export function FoldersPanel() {
           ))}
         </>
       ) : (
-        <p className={CLASS.empty}>No folder open</p>
+        <p className={CLASS.empty}>{t("No folder open")}</p>
       )}
       {sources
         .filter((source) => !source.open)
         .map((source) => (
           <div
             key={source.id}
-            title={`Open ${source.name}`}
+            title={t("Open {name}", { name: source.name })}
             onClick={() => {
               if (!opening) void api.library?.openSource?.(source.id);
             }}
@@ -143,11 +147,13 @@ export function FoldersPanel() {
       <Button
         full
         size="sm"
-        title="Open a folder to work in. Its images are decoded and cached in a .safelight working directory inside it."
+        title={t(
+          "Open a folder to work in. Its images are decoded and cached in a .safelight working directory inside it.",
+        )}
         onClick={() => void openProjectPicker()}
         disabled={opening}
       >
-        {opening ? "Opening…" : "Open Folder…"}
+        {opening ? t("Opening…") : t("Open Folder…")}
       </Button>
     </div>
   );
@@ -186,6 +192,7 @@ function FolderRow({
   onToggle?: () => void;
 }) {
   const { Button } = api.ui;
+  const t = api.i18n.useT();
   const isActive = ctx.activeFolder === node.path;
   const isRoot = node.path === "";
   const isEditing = ctx.editing === node.path;
@@ -197,9 +204,12 @@ function FolderRow({
 
   const handleDelete = async () => {
     const ok = await api.ui.confirmDialog({
-      title: "Delete folder",
-      message: `Delete the folder "${node.name}" and everything inside it from disk, and remove its photos from the catalogue? This can't be undone.`,
-      confirmLabel: "Delete",
+      title: api.i18n.t("Delete folder"),
+      message: api.i18n.t(
+        'Delete the folder "{name}" and everything inside it from disk, and remove its photos from the catalogue? This can\'t be undone.',
+        { name: node.name },
+      ),
+      confirmLabel: api.i18n.t("Delete"),
       variant: "danger",
     });
     if (ok) void api.project.deleteFolder(node.path);
@@ -220,7 +230,7 @@ function FolderRow({
   };
 
   const state = dragOver ? CLASS.rowDragOver : isActive ? CLASS.rowActive : CLASS.rowIdle;
-  const actionTitle = (name: string) => (gone ? NOT_ON_DISK : name);
+  const actionTitle = (name: string) => (gone ? t(NOT_ON_DISK) : name);
 
   return (
     <div
@@ -230,8 +240,8 @@ function FolderRow({
         e.dataTransfer.effectAllowed = "move";
       }}
       onDragOver={(e) => {
-        const t = e.dataTransfer.types;
-        if (!fixed && (t.includes(DND_PHOTOS) || t.includes(DND_FOLDER))) {
+        const types = e.dataTransfer.types;
+        if (!fixed && (types.includes(DND_PHOTOS) || types.includes(DND_FOLDER))) {
           e.preventDefault();
           e.dataTransfer.dropEffect = "move";
           if (!dragOver) setDragOver(true);
@@ -262,7 +272,7 @@ function FolderRow({
       {isEditing ? (
         <RenameField node={node} onDone={() => ctx.setEditing(null)} />
       ) : (
-        <span className={CLASS.name} title={gone ? NOT_ON_DISK : undefined}>
+        <span className={CLASS.name} title={gone ? t(NOT_ON_DISK) : undefined}>
           {label ?? node.name}
         </span>
       )}
@@ -278,8 +288,8 @@ function FolderRow({
           <Button
             variant="ghost"
             size="sm"
-            title={actionTitle("New subfolder")}
-            aria-label="New subfolder"
+            title={actionTitle(t("New subfolder"))}
+            aria-label={t("New subfolder")}
             disabled={gone}
             onClick={(e) => {
               e.stopPropagation();
@@ -294,13 +304,13 @@ function FolderRow({
               <Button
                 variant="ghost"
                 size="sm"
-                title={actionTitle("Rename folder")}
+                title={actionTitle(t("Rename folder"))}
                 disabled={gone}
                 onClick={(e) => {
                   e.stopPropagation();
                   ctx.setEditing(node.path);
                 }}
-                aria-label="Rename folder"
+                aria-label={t("Rename folder")}
                 className={CLASS.action}
               >
                 ✎
@@ -308,8 +318,8 @@ function FolderRow({
               <Button
                 variant="ghost"
                 size="sm"
-                title={actionTitle("Delete folder")}
-                aria-label="Delete folder"
+                title={actionTitle(t("Delete folder"))}
+                aria-label={t("Delete folder")}
                 disabled={gone}
                 onClick={(e) => {
                   e.stopPropagation();
@@ -333,6 +343,7 @@ function FolderRow({
 // would drop the selection and append to the old name.
 function RenameField({ node, onDone }: { node: FolderNode; onDone: () => void }) {
   const { TextInput } = api.ui;
+  const t = api.i18n.useT();
   const [draft, setDraft] = React.useState(node.name);
   const cancelRef = React.useRef(false);
 
@@ -350,7 +361,7 @@ function RenameField({ node, onDone }: { node: FolderNode; onDone: () => void })
       onChange={setDraft}
       autoFocus
       onFocus={(e) => e.currentTarget.select()}
-      aria-label="Folder name"
+      aria-label={t("Folder name")}
       onClick={(e) => e.stopPropagation()}
       onKeyDown={(e) => {
         if (e.key === "Enter") e.currentTarget.blur();

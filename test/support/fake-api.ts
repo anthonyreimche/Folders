@@ -3,7 +3,8 @@
 // a child and returns its path, rename and delete change the tree, delete also
 // clears a selection inside the folder); moves are only recorded. Every
 // operation is recorded, and so is every registration. Confirm requests wait
-// in `confirms` until the test answers them.
+// in `confirms` until the test answers them. Text comes from `messages`, the
+// locale file core would read, else the English key.
 
 import * as React from "react";
 import { create, type StoreApi as ZustandStore, type UseBoundStore } from "zustand";
@@ -42,6 +43,7 @@ interface FakeMembers {
   stores: { useUIStore: StoreApi<UIStoreState>; useProjectStore: StoreApi<ProjectStoreState> };
   project: Pick<SafelightAPI["project"], "createFolder" | "renameFolder" | "moveFolder" | "movePhotos" | "deleteFolder">;
   library?: FakeLibrary;
+  i18n: SafelightAPI["i18n"];
 }
 
 export type FakeLibrary = Pick<SafelightAPI["library"], "useSources" | "useOpenSource" | "openSource">;
@@ -89,7 +91,13 @@ export interface Rig {
   confirms: PendingConfirm[];
   panels: PanelContribution[];
   stylesheets: StylesheetContribution[];
+  /** Every key the extension asked api.i18n for, in any language. */
+  asked: Set<string>;
 }
+
+/** Fills `{name}` placeholders the way core does; plural forms aren't needed here. */
+const fill = (text: string, values?: Readonly<Record<string, string | number>>): string =>
+  text.replace(/\{(\w+)\}/g, (token, name: string) => (values?.[name] === undefined ? token : String(values[name])));
 
 export const folder = (path: string, children: FolderNode[] = [], count = 0): FolderNode => ({
   name: path.slice(path.lastIndexOf("/") + 1),
@@ -118,6 +126,8 @@ export interface RigOptions {
   activeFolder?: string | null;
   opening?: boolean;
   library?: FakeLibrary;
+  language?: string;
+  messages?: Record<string, string>;
 }
 
 export function fakeApi({
@@ -126,7 +136,14 @@ export function fakeApi({
   activeFolder = null,
   opening = false,
   library,
+  language = "en",
+  messages = {},
 }: RigOptions = {}): Rig {
+  const asked = new Set<string>();
+  const t = (key: string, values?: Readonly<Record<string, string | number>>): string => {
+    asked.add(key);
+    return fill(messages[key] ?? key, values);
+  };
   const calls: ProjectCall[] = [];
   const confirms: PendingConfirm[] = [];
   const panels: PanelContribution[] = [];
@@ -189,6 +206,13 @@ export function fakeApi({
       },
     },
     library,
+    i18n: {
+      t,
+      useT: () => t,
+      language: () => language,
+      useLanguage: () => language,
+      onChange: () => () => {},
+    },
   };
   return {
     api: members as unknown as SafelightAPI,
@@ -201,5 +225,6 @@ export function fakeApi({
     confirms,
     panels,
     stylesheets,
+    asked,
   };
 }
